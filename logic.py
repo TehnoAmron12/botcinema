@@ -1,4 +1,5 @@
 import sqlite3
+from datetime import datetime
 from config import DATABASE
 
 class DB_Manager:
@@ -19,6 +20,13 @@ class DB_Manager:
                             user_id INTEGER PRIMARY KEY,
                             username TEXT,
                             points INTEGER DEFAULT 0
+                        )''')
+            # НОВАЯ ТАБЛИЦА: История поисковых запросов
+            conn.execute('''CREATE TABLE IF NOT EXISTS search_history (
+                            id INTEGER PRIMARY KEY AUTOINCREMENT,
+                            user_id INTEGER,
+                            query_text TEXT,
+                            created_at TEXT
                         )''')
             conn.commit()
 
@@ -103,6 +111,24 @@ class DB_Manager:
         else:
             sql = base_sql + 'ORDER BY RANDOM() LIMIT 24'
             return self.__select_data(sql)
+
+    # --- НОВЫЕ МЕТОДЫ ДОРАБОТКИ ---
+    def log_search(self, user_id, query_text):
+        now = datetime.now().strftime("%Y-%m-%d %H:%M")
+        sql = 'INSERT INTO search_history (user_id, query_text, created_at) VALUES (?, ?, ?)'
+        self.__executemany(sql, [(user_id, query_text, now)])
+
+    def get_search_history(self, user_id):
+        sql = 'SELECT query_text, created_at FROM search_history WHERE user_id = ? ORDER BY id DESC LIMIT 10'
+        return self.__select_data(sql, (user_id,))
+
+    def get_user_topics(self, user_id):
+        sql = 'SELECT topic, COUNT(*) FROM watchlist WHERE user_id = ? GROUP BY topic'
+        return self.__select_data(sql, (user_id,))
+
+    def get_top_movies_db(self):
+        sql = 'SELECT title, vote_average, release_date FROM movies ORDER BY vote_average DESC LIMIT 10'
+        return self.__select_data(sql)
 
 if __name__ == '__main__':
     manager = DB_Manager(DATABASE)
