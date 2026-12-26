@@ -1,0 +1,2 @@
+TOKEN = "9270479947:AAGjhZsPxEy_fHlMaZ8v44jrbXNHURcCl3c"
+DATABASE = "movie.db"
